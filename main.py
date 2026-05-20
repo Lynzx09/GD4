@@ -52,13 +52,24 @@ def preprocess_image(image):
     return x, image_resized
 
 def predict_probability(model, x):
+    # 1. Ambil prediksi dari model
     raw_output = model.predict(x, verbose=0)
-    if isinstance(raw_output, (list, tuple)):
-        raw_output = raw_output[0]
-    raw_output = np.array(raw_output).squeeze()
-    if raw_output < 0 or raw_output > 1:
-        return float(tf.sigmoid(raw_output).numpy())
-    return float(raw_output)
+    
+    # 2. Paksa ambil elemen pertama dan ubah langsung menjadi tipe float Python
+    # Ini otomatis memecah struktur array/tensor [[0.75]] menjadi angka 0.75 biasa
+    try:
+        # Jika output berupa array/tensor (bisa single maupun batch)
+        final_output = float(np.array(raw_output).flatten()[0])
+    except (TypeError, IndexError):
+        # Backup jika output sudah berupa list atau angka tunggal
+        final_output = float(raw_output)
+        
+    # 3. Sekarang pengecekan logika ini dijamin aman karena final_output adalah float biasa
+    if final_output < 0 or final_output > 1:
+        # Jika nilai di luar 0 dan 1, gunakan sigmoid bawaan tf
+        return float(tf.sigmoid(final_output).numpy())
+        
+    return final_output
 
 if uploaded_file is None:
     st.info("Silakan upload gambar terlebih dahulu.")
